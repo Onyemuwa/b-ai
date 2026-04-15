@@ -1,0 +1,85 @@
+version: "3.9"
+
+# Development overrides: hot reload + volume mounts
+# Usage: docker compose -f docker-compose.yml -f docker-compose.dev.yml up
+
+services:
+  api-gateway:
+    build:
+      target: development
+    command: ["npm", "run", "dev"]
+    volumes:
+      - ./services/api-gateway/src:/app/src:ro
+    environment:
+      NODE_ENV: development
+
+  auth:
+    build:
+      target: development
+    command: ["npm", "run", "dev"]
+    volumes:
+      - ./services/auth/src:/app/src:ro
+    environment:
+      NODE_ENV: development
+
+  platform-integration:
+    build:
+      target: development
+    command: ["npm", "run", "dev"]
+    volumes:
+      - ./services/platform-integration/src:/app/src:ro
+    environment:
+      NODE_ENV: development
+
+  notifications:
+    build:
+      target: development
+    command: ["npm", "run", "dev"]
+    volumes:
+      - ./services/notifications/src:/app/src:ro
+    environment:
+      NODE_ENV: development
+
+  ai-content:
+    command: ["uvicorn", "src.main:app", "--host", "0.0.0.0", "--port", "8001", "--reload"]
+    volumes:
+      - ./services/ai-content/src:/app/src:ro
+    environment:
+      PYTHONDONTWRITEBYTECODE: "1"
+
+  organic-targeting:
+    command: ["uvicorn", "src.main:app", "--host", "0.0.0.0", "--port", "8003", "--reload"]
+    volumes:
+      - ./services/organic-targeting/src:/app/src:ro
+
+  analytics:
+    command: ["uvicorn", "src.main:app", "--host", "0.0.0.0", "--port", "8004", "--reload"]
+    volumes:
+      - ./services/analytics/src:/app/src:ro
+
+  scheduling:
+    command: ["celery", "-A", "celery_app", "worker", "--beat", "--loglevel=debug"]
+    volumes:
+      - ./services/scheduling/src:/app/src:ro
+      - ./services/scheduling/celery_app.py:/app/celery_app.py:ro
+
+  web:
+    build:
+      target: development
+    command: ["npm", "run", "dev"]
+    volumes:
+      - ./apps/web/src:/app/src:ro
+      - ./apps/web/public:/app/public:ro
+    environment:
+      NODE_ENV: development
+    ports:
+      - "3010:3000"
+
+  # Expose postgres + redis ports for local tooling
+  postgres:
+    ports:
+      - "5432:5432"
+
+  redis:
+    ports:
+      - "6379:6379"
